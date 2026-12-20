@@ -16,22 +16,13 @@ create table if not exists public.items (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint expiry_choice_valid check (expiry_na = true or expiry_date is not null or expiry_date is null),
-  constraint items_uom_valid check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray'))
+  constraint items_uom_valid check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray','liter','gal','jar'))
 );
 
 alter table public.items add column if not exists uom text not null default 'pcs';
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'items_uom_valid' and conrelid = 'public.items'::regclass
-  ) then
-    alter table public.items
-      add constraint items_uom_valid
-      check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray'));
-  end if;
-end;
-$$;
+alter table public.items drop constraint if exists items_uom_valid;
+alter table public.items add constraint items_uom_valid
+  check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray','liter','gal','jar'));
 
 create table if not exists public.stock_movements (
   id uuid primary key default gen_random_uuid(),
@@ -48,7 +39,7 @@ create table if not exists public.stock_movements (
   sales_invoice text,
   notes text,
   created_at timestamptz not null default now(),
-  constraint stock_movements_uom_valid check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray'))
+  constraint stock_movements_uom_valid check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray','liter','gal','jar'))
 );
 
 alter table public.stock_movements add column if not exists uom text;
@@ -58,18 +49,9 @@ from public.items as item
 where movement.item_id = item.id and movement.uom is null;
 alter table public.stock_movements alter column uom set default 'pcs';
 alter table public.stock_movements alter column uom set not null;
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'stock_movements_uom_valid' and conrelid = 'public.stock_movements'::regclass
-  ) then
-    alter table public.stock_movements
-      add constraint stock_movements_uom_valid
-      check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray'));
-  end if;
-end;
-$$;
+alter table public.stock_movements drop constraint if exists stock_movements_uom_valid;
+alter table public.stock_movements add constraint stock_movements_uom_valid
+  check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray','liter','gal','jar'));
 
 alter table public.stock_movements add column if not exists expiry_date date;
 alter table public.stock_movements add column if not exists expiry_na boolean not null default false;

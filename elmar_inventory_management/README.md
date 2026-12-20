@@ -6,7 +6,7 @@ A responsive inventory manager built with HTML, CSS, JavaScript, Flask, and Supa
 - Supabase email/password sign up and sign in
 - Dashboard with item, unit, low-stock, and expired-item totals
 - Admin-only item creation, editing, and deletion; all signed-in users can search and filter inventory
-- Item UOM selection (pcs, pack, box, roll, bottle, bar, tub, can, kg, sack, tray)
+- Item UOM selection (pcs, pack, box, roll, bottle, bar, tub, can, kg, sack, tray, liter, gal, jar)
 - Expiration date or N/A for non-expiring items
 - Stock-in and stock-out transactions with user-selected dates
 - Gasoline tank balance and added/dispensed history with a 6,000-liter capacity and low-stock alert below 1,500 liters

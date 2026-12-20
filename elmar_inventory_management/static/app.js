@@ -5,7 +5,7 @@ let db = null, currentUser = null, items = [], movements = [], gasolineMovements
 
 const $ = id => document.getElementById(id);
 const DEPARTMENTS = ["Housekeeping", "F&B", "Kitchen", "Admin", "Front Office", "Leisure", "Engineering"];
-const UOM_OPTIONS = ["pcs", "pack", "box", "roll", "bottle", "bar", "tub", "can", "kg", "sack", "tray"];
+const UOM_OPTIONS = ["pcs", "pack", "box", "roll", "bottle", "bar", "tub", "can", "kg", "sack", "tray", "liter", "gal", "jar"];
 function setTheme(theme){
  const isDark=theme==="dark";
  document.documentElement.dataset.theme=isDark?"dark":"light";
@@ -81,7 +81,7 @@ function renderGasoline(){
 }
 function openGasoline(){renderGasoline();$("gasolineModal").classList.remove("hidden")}
 function renderDashboard(){
- $("statItems").textContent=items.length;$("statLow").textContent=items.filter(x=>Number(x.quantity)<=Number(x.reorder_level||0)).length;$("statExpired").textContent=items.filter(x=>expiryStatus(x).key==="expired").length;
+ $("statItems").textContent=items.length;$("statLow").textContent=items.filter(x=>Number(x.quantity)>0&&Number(x.quantity)<=Number(x.reorder_level||0)).length;$("statInStock").textContent=items.filter(x=>Number(x.quantity)>Number(x.reorder_level||0)).length;$("statOutStock").textContent=items.filter(x=>Number(x.quantity)<=0).length;$("statExpired").textContent=items.filter(x=>expiryStatus(x).key==="expired").length;
  const recent=items.slice(0,5),noItemsMessage=currentRole==="admin"?"No items yet. Add your first inventory item.":"No inventory items to display."; $("recentItems").innerHTML=recent.length?`<table><thead><tr><th>ITEM</th><th>QUANTITY</th><th>EXPIRY</th><th>STATUS</th></tr></thead><tbody>${recent.map(x=>{let st=expiryStatus(x);return `<tr><td>${itemCell(x)}</td><td>${x.quantity} ${escapeHtml(x.uom||"pcs")}</td><td>${x.expiry_na?"N/A":fmtDate(x.expiry_date)}</td><td><span class="status ${st.cls}">${st.label}</span></td></tr>`}).join("")}</tbody></table>`:empty(noItemsMessage);
  const exp=items.filter(x=>["expired","soon"].includes(expiryStatus(x).key)).sort(compareExpiryNearest).slice(0,6);
  $("expiryList").innerHTML=exp.length?exp.map(x=>`<div class="expiry-row"><div><strong>${escapeHtml(x.name)}</strong><small>Rack ${escapeHtml(x.category||"?")}</small></div><span class="expiry-date">${expiryStatus(x).key==="expired"?"Expired":fmtDate(itemExpiryDate(x))}</span></div>`).join(""):empty("You're all clear. No upcoming expirations.");
