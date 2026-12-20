@@ -175,3 +175,53 @@ drop trigger if exists validate_gasoline_tank_balance on public.gasoline_movemen
 create trigger validate_gasoline_tank_balance
 before insert on public.gasoline_movements
 for each row execute function public.validate_gasoline_tank_balance();
+
+create table if not exists public.delivery_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  item_name text not null check (length(trim(item_name)) > 0),
+  quantity numeric(10,2) not null check (quantity > 0),
+  uom text not null check (uom in ('pcs','pack','box','roll','bottle','bar','tub','can','kg','sack','tray','liter','gal','jar')),
+  requested_date date not null,
+  expected_delivery_date date not null check (expected_delivery_date >= requested_date),
+  status text not null default 'requested',
+  remaining_quantity numeric(10,2) not null default 0,
+  incomplete_reason text,
+  delivery_notes text,
+  delivered_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.delivery_requests add column if not exists remaining_quantity numeric(10,2) not null default 0;
+alter table public.delivery_requests add column if not exists incomplete_reason text;
+alter table public.delivery_requests add column if not exists delivery_notes text;
+update public.delivery_requests set remaining_quantity = quantity
+  where status = 'requested' and remaining_quantity = 0;
+alter table public.delivery_requests drop constraint if exists delivery_requests_remaining_quantity_check;
+alter table public.delivery_requests add constraint delivery_requests_remaining_quantity_check
+  check (remaining_quantity >= 0 and remaining_quantity <= quantity);
+alter table public.delivery_requests drop constraint if exists delivery_requests_status_check;
+alter table public.delivery_requests add constraint delivery_requests_status_check
+  check (status in ('requested','incomplete','delivered'));
+alter table public.delivery_requests drop constraint if exists delivery_requests_incomplete_reason_check;
+alter table public.delivery_requests add constraint delivery_requests_incomplete_reason_check
+  check (incomplete_reason is null or incomplete_reason in ('damaged','short','na','other','near_expiry','dented','wrong_brand','wrong_uom','burst','not_in_po','wrong_description'));
+
+create index if not exists delivery_requests_expected_date_idx
+  on public.delivery_requests(status, expected_delivery_date);
+
+alter table public.delivery_requests enable row level security;
+grant select, insert, update on public.delivery_requests to authenticated;
+revoke delete on public.delivery_requests from authenticated;
+revoke all on public.delivery_requests from anon;
+
+drop policy if exists "Authenticated users can view delivery requests" on public.delivery_requests;
+create policy "Authenticated users can view delivery requests" on public.delivery_requests
+for select to authenticated using (true);
+drop policy if exists "Admins add delivery requests" on public.delivery_requests;
+create policy "Admins add delivery requests" on public.delivery_requests
+for insert to authenticated with check (public.is_inventory_admin() and user_id = auth.uid());
+drop policy if exists "Admins update delivery requests" on public.delivery_requests;
+create policy "Admins update delivery requests" on public.delivery_requests
+for update to authenticated using (public.is_inventory_admin()) with check (public.is_inventory_admin());

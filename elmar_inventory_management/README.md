@@ -13,13 +13,14 @@ A responsive inventory manager built with HTML, CSS, JavaScript, Flask, and Supa
 - Weekly stock-out charts for each of the seven resort departments
 - Supplier name and sales invoice details on stock-in records
 - Movement history
+- Delivery tracking with item search, partial-delivery quantities, damage reasons, N/A, and notes
 - Printable item-label page
 - Role-based Supabase Row Level Security: users can view all inventory and movements; admins can manage them
 
 ## 1. Create and configure Supabase
 1. Create a project at https://supabase.com.
 2. Open **SQL Editor**, paste the contents of `supabase_schema.sql`, and run it.
-   If you already set up the database, run the updated script again to add UOM, role-based access, and gasoline tank history support.
+   If you already set up the database, run the updated script again to add UOM, role-based access, gasoline tank history, and delivery tracking support.
 3. Open **Project Settings → API** (or **Connect**) and copy the Project URL and anon/public key.
 4. Open `static/app.js` and replace:
    - `YOUR_SUPABASE_URL`
